@@ -97,6 +97,10 @@ const EFFECTS = {
   tick() {
     tone(880, 0, 0.05, { type: 'square', gain: 0.03, to: 500 });
   },
+  brush() {
+    for (const t of [0, 0.16, 0.3]) noise(t, 0.15, 3200, 0.3, 'bandpass');
+    tone(note(63), 0.1, 0.5, { gain: 0.1, type: 'triangle', to: note(66) });
+  },
   turn() {
     noise(0, 0.14, 1900, 0.22, 'bandpass');
   },

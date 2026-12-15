@@ -1,24 +1,27 @@
 // The rules of one lot, with no drawing and no DOM: finds, misses, the burning candle, its pins, streaks,
-// the moths and the accusation. main.js feeds it clicks and time; it answers with events.
+// the wet paint, the moths and the accusation. main.js feeds it clicks and time; it answers with events.
 
 export const PINS = [0.5, 0.28, 0.1]; // where the three pins sit, as a share of the whole candle
 export const STREAK_WINDOW = 14; // seconds between finds that keep a keen eye going
 export const MISS_BURN = 7;
 export const WRONG_NAME_BURN = 15;
 export const PROOF = 2; // slips to seal before anyone may be accused
+export const PIN_PAY = 25;
+export const WET_EVERY = 15; // seconds between the slips of a forger who is still painting
 const MAX_KEEN = 5;
 
 export class Sale {
   /**
    * lot: catalogue entry · slips: [{id, kind, name, region}] · guilty: forger kind · seconds: full candle
-   * mode: 'season' | 'long' | 'daylight' · left: seconds already left on the candle (the long candle carries over)
+   * wet: slips the forger has yet to paint · mode: 'season' | 'daily' | 'long' | 'daylight' · left: seconds already left on the candle (the long candle carries over)
    */
-  constructor({ lot, slips, guilty, seconds, mode = 'season', left = seconds, purse = 0, forgedSide = 1 }) {
-    Object.assign(this, { lot, slips, guilty, seconds, mode, left, purse, forgedSide });
+  constructor({ lot, slips, wet = [], guilty, seconds, mode = 'season', left = seconds, purse = 0, forgedSide = 1 }) {
+    Object.assign(this, { lot, slips, wet, guilty, seconds, mode, left, purse, forgedSide });
     this.found = [];
     this.misses = [];
     this.phase = 'hunt'; // hunt → verdict → sold, or hunt → out
     this.time = 0;
+    this.nextWet = WET_EVERY;
     this.keen = 0;
     this.bestKeen = 0;
     this.lastFind = -99;
@@ -26,6 +29,7 @@ export class Sale {
     this.hinted = new Map(); // slip id → times the moth has shown it
     this.cleared = new Set(); // suspects wrongly named
     this.named = null; // the forger, once rightly named
+    this.namedFor = 0;
     this.earned = 0;
   }
 
@@ -39,6 +43,12 @@ export class Sale {
 
   get pinsLeft() {
     return this.mode === 'daylight' ? 0 : PINS.filter((p) => this.share > p).length;
+  }
+
+  /** Seconds until the next pin drops, or null when none is standing. */
+  get pinIn() {
+    const next = this.mode === 'daylight' ? undefined : PINS.find((p) => this.share > p);
+    return next === undefined ? null : (this.share - next) * this.seconds;
   }
 
   hidden() {
@@ -76,11 +86,13 @@ export class Sale {
     this.bestKeen = Math.max(this.bestKeen, this.keen);
     this.lastFind = this.time;
     this.found.push(slip);
-    slip.paid = 10 * this.keen;
+    slip.paid = this.hinted.has(slip.id) ? 10 : 10 * this.keen; // no bonus for what a moth pointed out
     this.pay(slip.paid);
     if (this.mode === 'long') this.left = Math.min(this.seconds, this.left + 6);
-    if (!this.remaining) this.phase = this.named ? 'sold' : 'verdict';
-    return { type: 'find', slip, keen: this.keen, number: this.found.length, last: !this.remaining };
+    const done = !this.remaining && !this.wet.length;
+    if (done) this.phase = this.named ? 'sold' : 'verdict';
+    else if (!this.remaining) this.nextWet = Math.min(this.nextWet, this.time + 1.2);
+    return { type: 'find', slip, keen: this.keen, number: this.found.length, last: done };
   }
 
   /** Name the forger. Early and right pays more; wrong burns the candle and clears that suspect. */
@@ -95,6 +107,8 @@ export class Sale {
     }
     const pay = this.accusationPrize();
     this.named = kind;
+    this.namedFor = pay;
+    this.namedWith = this.remaining + this.wet.length;
     this.pay(pay);
     if (this.mode === 'long') this.left = Math.min(this.seconds, this.left + 12);
     if (this.phase === 'verdict') this.phase = 'sold';
@@ -102,19 +116,18 @@ export class Sale {
   }
 
   accusationPrize() {
-    return Math.max(5, 20 + this.remaining * 12 - this.cleared.size * 15);
+    return Math.max(5, 20 + (this.remaining + this.wet.length) * 12 - this.cleared.size * 15);
   }
 
   /** Send a moth. It circles near a hidden slip; asked again about the same slip, it settles right on it. */
   callMoth(pick = Math.random) {
-    if (this.phase !== 'hunt' || this.moths < 1) return null;
+    if (this.phase !== 'hunt' || this.moths < 1 || !this.remaining) return null;
     this.moths--;
     const pool = this.hidden();
     const again = pool.find((s) => this.hinted.has(s.id));
     const slip = again || pool[Math.floor(pick() * pool.length)];
     const times = (this.hinted.get(slip.id) || 0) + 1;
     this.hinted.set(slip.id, times);
-    this.keen = 0;
     return { slip, exact: times > 1 };
   }
 
@@ -124,12 +137,21 @@ export class Sale {
     this.left = Math.max(stub, this.left - seconds);
   }
 
-  /** Advance time; returns what happened: pins dropping, the streak cooling, the flame dying. */
+  /** The forger lays down one more slip. */
+  paintNext() {
+    const slip = this.wet.shift();
+    this.slips.push(slip);
+    this.nextWet = this.time + WET_EVERY;
+    return { type: 'wet', slip };
+  }
+
+  /** Advance time; returns what happened: wet paint landing, pins dropping, the streak cooling, the flame dying. */
   tick(dt) {
     if (this.phase !== 'hunt') return [];
     this.time += dt;
     this.burn(dt);
     const events = [];
+    if (this.wet.length && this.time >= this.nextWet) events.push(this.paintNext());
     this.pinsSeen ??= 3;
     while (this.mode !== 'daylight' && this.pinsSeen > this.pinsLeft) events.push({ type: 'pin', left: --this.pinsSeen });
     if (this.keen > 1 && this.time - this.lastFind > STREAK_WINDOW) {
@@ -146,7 +168,7 @@ export class Sale {
   /** Close the lot: pins still standing and a clean hand pay a bonus. */
   settle() {
     const pins = this.pinsLeft;
-    const bonus = pins * 25 + (this.misses.length ? 0 : 20);
+    const bonus = pins * PIN_PAY + (this.misses.length ? 0 : 20);
     this.pay(bonus);
     return { pins, bonus, misses: this.misses.length, keen: this.bestKeen, time: this.time, earned: this.earned };
   }

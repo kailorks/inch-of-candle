@@ -1,9 +1,9 @@
-// Screenshot scenes: ?shot=hunt&lot=4&seed=7&found=4&left=.6 plays a lot to a chosen moment with the game's own
+// Screenshot scenes: ?shot=hunt&lot=4&seed=7&found=4&left=.6&look=300,400 plays a lot to a chosen moment with the game's own
 // rules and drawing, then holds still. Used by tools/shoot.mjs; a normal visit never comes here.
 import { LOTS } from './lots.js';
 import { seeded } from './forgery.js';
 
-export function stageShot(q, { game, input, openLot, drawFx }) {
+export function stageShot(q, { game, input, openLot, drawFx, finish }) {
   const name = q.get('shot');
   if (!name) return;
   game.frozen = true;
@@ -14,7 +14,10 @@ export function stageShot(q, { game, input, openLot, drawFx }) {
     const sale = openLot(lot, { mode: 'season', seed, purse: num('purse', 0) });
     const rnd = seeded(seed + 99);
     game.time = 10;
-    const order = q.get('order')?.split(',').map((id) => sale.slips.find((s) => s.id === id)).filter(Boolean) || sale.slips;
+    document.getElementById('cry').hidden = !q.has('cry');
+    const order = q.get('order')?.split(',').map((id) => sale.slips.find((s) => s.id === id)).filter(Boolean) || [...sale.slips];
+    const burnt = sale.seconds * (1 - num('left', 0.6));
+    sale.time = Math.max(0, burnt - num('found', 4) * 8); // the finds come in one run, ending about now
     for (const slip of order.slice(0, num('found', 4))) {
       sale.time += 5 + rnd() * 6;
       sale.stamp(slip.region.x, slip.region.y);
@@ -22,18 +25,15 @@ export function stageShot(q, { game, input, openLot, drawFx }) {
     }
     const fresh = sale.found.at(-1);
     if (fresh) Object.assign(fresh, { markedAt: game.time - num('age', 0.62), markedPanel: num('side', 0) });
-    sale.left = sale.seconds * num('left', 0.6);
-    if (name === 'moth') {
-      const errand = sale.callMoth(() => num('pick', 0.5));
-      game.moths.send(errand, game.time - 3);
-    }
-    if (name === 'loupe') {
-      const s = sale.slips.find((x) => x.id === q.get('at')) || sale.hidden()[0];
-      input.spot = { panel: 0, x: s.region.x, y: s.region.y };
-      game.loupe = true;
-    }
-    if (name === 'accuse') sale.accuse(sale.guilty);
+    sale.time = burnt;
+    sale.left = sale.seconds - burnt;
+    if (q.has('moth')) game.moths.send(sale.callMoth(() => num('moth', 0.5)), game.time - 3);
+    if (q.has('accuse')) sale.accuse(sale.guilty);
+    const [x, y] = (q.get('look') || '').split(',').map(Number);
+    if (y) input.spot = { panel: num('eye', 0), x, y };
+    game.loupe = q.has('loupe');
     drawFx();
+    if (name === 'sold') finish();
   }
   requestAnimationFrame(() => requestAnimationFrame(() => (window.__shotReady = true)));
 }

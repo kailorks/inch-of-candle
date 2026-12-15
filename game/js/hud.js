@@ -1,5 +1,8 @@
-// The readable parts of a sale: lot plate, how many are left, the clock, the four suspects and the ledger.
+// The readable parts of a sale: lot plate, how many are left, what the next pin costs, the suspects and the ledger.
 import { PROOF } from './sale.js';
+import { HANGS } from './hangs.js';
+import { LOTS } from './lots.js';
+import { CONTENTS } from './catalogue.js';
 import { FORGERS, forgerOf, paintPortrait } from './forgers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,6 +11,7 @@ const set = (el, text) => {
 };
 const cards = new Map();
 let shownLeft = null;
+let cryEnds;
 
 export function buildHud({ onAccuse }) {
   for (const f of FORGERS) {
@@ -27,14 +31,38 @@ export function buildHud({ onAccuse }) {
 export function openHud(sale) {
   $('hud').hidden = false;
   shownLeft = null;
-  const { scene, number } = sale.lot;
-  set($('lot-number'), sale.mode === 'long' ? `Picture ${number}` : `Lot ${number} of 6`);
+  const { scene, number, hang } = sale.lot;
+  set($('lot-number'), { long: `Picture ${number}`, daily: 'Lot of the day' }[sale.mode] || `Lot ${number} of ${LOTS.length}`);
+  set($('lot-hang'), HANGS[hang].name);
+  $('lot-hang').hidden = hang === 'plain';
   set($('lot-title'), scene.title);
-  set($('lot-artist'), `after ${scene.by}`);
-  $('seal-row').innerHTML = sale.slips.map((_, i) => `<i>${i + 1}</i>`).join('');
+  $('lot-title').title = `after ${scene.by}`;
+  $('contents').innerHTML = `<b>An Inch of Candle</b> ${CONTENTS}`;
+  recount(sale);
 }
 
-export const closeHud = () => ($('hud').hidden = true);
+/** One empty seal for every slip on the canvas, and a drying one for each still to come. */
+export function recount(sale) {
+  shownLeft = null;
+  $('seal-row').innerHTML = sale.slips.map((_, i) => `<i>${i + 1}</i>`).join('') + sale.wet.map(() => '<i class="wet">?</i>').join('');
+}
+
+export function closeHud() {
+  $('hud').hidden = true;
+  $('cry').hidden = true;
+}
+
+/** The auctioneer calls something out: a banner over the suspects' shelf, gone in a few seconds. */
+export function cry(headline, detail) {
+  const el = $('cry');
+  el.hidden = true;
+  void el.offsetWidth;
+  set(el.firstChild, headline);
+  set(el.lastChild, detail);
+  el.hidden = false;
+  clearTimeout(cryEnds);
+  cryEnds = setTimeout(() => (el.hidden = true), 3400);
+}
 
 const clockText = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
@@ -45,21 +73,31 @@ export function refreshHud(sale, { armed, loupe, hasty, errand }) {
     set(b, String(sale.remaining));
     b.classList.remove('pop');
     void b.offsetWidth;
-    if (shownLeft !== null) b.classList.add('pop');
+    b.classList.add('pop');
     shownLeft = sale.remaining;
-    set($('found-count'), `${sale.found.length} of ${sale.slips.length} found`);
+    set($('left-label'), sale.phase === 'verdict' ? 'who did it?' : 'still to find');
+    set($('found-count'), sale.wet.length ? `${sale.found.length} found, ${sale.wet.length} wet` : `${sale.found.length} of ${sale.slips.length} found`);
     [...$('seal-row').children].forEach((el, i) => el.classList.toggle('on', i < sale.found.length));
   }
   set($('purse-sum'), String(sale.purse));
   set($('clock'), sale.mode === 'daylight' ? 'daylight' : clockText(sale.left));
   $('clock').classList.toggle('low', sale.mode !== 'daylight' && sale.left < 30);
+  set($('stake'), stakeLine(sale));
   set($('moth-count'), '●'.repeat(sale.moths) + '○'.repeat(3 - sale.moths));
   $('btn-moth').disabled = !sale.moths || sale.phase !== 'hunt';
   $('btn-loupe').classList.toggle('on', loupe);
-  set($('keen'), sale.keen ? `Keen eye ×${sale.keen}` : sale.misses.length ? 'Steady now…' : 'Steady hand');
+  set($('keen'), sale.keen ? `Keen eye ×${sale.keen}` : sale.misses.length ? 'Steady…' : 'Steady hand');
   refreshSuspects(sale, armed);
   const line = ledgerLine(sale, { armed, hasty, errand });
   if ($('ledger-line').innerHTML !== line) $('ledger-line').innerHTML = line;
+}
+
+/** What the candle is about to take, said under the clock. */
+function stakeLine(sale) {
+  if (sale.mode === 'daylight') return 'no time limit';
+  if (sale.phase === 'out') return 'out';
+  const s = sale.pinIn;
+  return s === null ? 'no pins left' : `pin falls ${clockText(s)}`;
 }
 
 function refreshSuspects(sale, armed) {
@@ -81,7 +119,7 @@ function refreshSuspects(sale, armed) {
 function ledgerLine(sale, { armed, hasty, errand }) {
   if (hasty && sale.found.length < PROOF) return '<b>No evidence yet.</b> Seal two slips before you accuse.';
   if (armed) return `Name <b>${forgerOf(armed).name}</b>? Right pays ${sale.accusationPrize()}; wrong burns 15 seconds.`;
-  if (sale.phase === 'verdict') return '<b>Every slip is sealed.</b> Now name the forger below left.';
+  if (sale.phase === 'verdict') return '<b>Every slip is sealed.</b> Now name the forger.';
   if (sale.phase === 'sold') return '<b>Sold!</b>';
   if (sale.phase === 'out') return '<b>The candle is out.</b> Blue rings show what got away.';
   if (errand) return errand.exact ? 'The moth has <b>landed on a slip</b>.' : 'A moth is circling <b>near a slip</b>. Look there.';

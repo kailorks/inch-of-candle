@@ -17,7 +17,7 @@ const report = await evaluate(`(async () => {
     const rival = Math.max(...['taken', 'added', 'dyed', 'turned'].filter((k) => k !== f.guilty).map((k) => f.slips.filter((s) => s.kind === k).length));
     if (f.slips.length < l.count || n <= rival) short.push(l.scene.id + ' seed ' + seed + ': ' + f.slips.length + '/' + l.count + ', guilty ' + n + ' v ' + rival);
   }
-  return { rows, ms, short };
+  return { rows, ms, short, drawn: LOTS.length * 150 };
 })()`);
 
 let bad = 0;
@@ -28,7 +28,7 @@ for (const r of report.rows) {
   if (faint || huge || process.argv.includes('--all')) console.log(`${faint ? 'FAINT' : huge ? 'HUGE ' : 'ok   '} ${r.scene}/${r.id}  ${r.kind} tier ${r.tier}  changed ${r.changed}  at ${Math.round(r.x)},${Math.round(r.y)}  size ${Math.round(r.rx * 2)}x${Math.round(r.ry * 2)}`);
 }
 console.log(`${report.rows.length} slips measured in ${Math.round(report.ms)} ms, ${bad} to look at`);
-console.log(`900 forgeries drawn, ${report.short.length} short or ambiguous`);
+console.log(`${report.drawn} forgeries drawn, ${report.short.length} short or ambiguous`);
 report.short.slice(0, 12).forEach((s) => console.log('  ' + s));
 if (errors.length) console.log('page errors:', errors);
 await close();

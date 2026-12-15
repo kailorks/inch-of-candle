@@ -14,13 +14,29 @@ const check = (name, ok, note = '') => {
 
 const g = await openGame('?fresh');
 const snap = (name) => folder && g.shoot(join(folder, `${name}.jpg`));
-const sale = () => g.evaluate(`(() => { const s = inchOfCandle.sale; return s && { phase: s.phase, left: s.left, found: s.found.length, total: s.slips.length, misses: s.misses.length, purse: s.purse, keen: s.keen, moths: s.moths, named: s.named, guilty: s.guilty, seconds: s.seconds, mode: s.mode, number: s.lot.number, cleared: s.cleared.size, kinds: s.evidence(), hidden: s.hidden().map((h) => ({ id: h.id, ...h.region })) }; })()`);
+const sale = () => g.evaluate(`(() => { const s = inchOfCandle.sale; return s && { phase: s.phase, left: s.left, found: s.found.length, total: s.slips.length, misses: s.misses.length, purse: s.purse, keen: s.keen, moths: s.moths, named: s.named, guilty: s.guilty, seconds: s.seconds, mode: s.mode, number: s.lot.number, wet: s.wet.length, cleared: s.cleared.size, kinds: s.evidence(), hidden: s.hidden().map((h) => ({ id: h.id, ...h.region })) }; })()`);
 const text = (sel) => g.evaluate(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
 const clickOn = async (sel) => {
   const p = await g.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
   await g.click(...p);
 };
-const at = (panel, p) => [panel ? 1280 - 25 - 540 + p.x * 0.9 : 25 + p.x * 0.9, 79 + p.y * 0.9];
+let hung = 'plain'; // how the right-hand picture hangs, so a press lands where a player would see the slip
+const at = (panel, p) => {
+  const flipX = panel && ['mirrored', 'inverted'].includes(hung);
+  const flipY = panel && hung === 'inverted';
+  return [(panel ? 1280 - 25 - 540 : 25) + (flipX ? 600 - p.x : p.x) * 0.9, 79 + (flipY ? 640 - p.y : p.y) * 0.9];
+};
+/** Open a lot from the catalogue by its number. */
+const openLot = async (n) => {
+  await clickOn(`.lot-card[data-i="${n - 1}"]`);
+  hung = await g.evaluate('inchOfCandle.sale.lot.hang');
+  return sale();
+};
+const leave = async () => {
+  await g.key('KeyP', 'p');
+  await clickOn('[data-go="leave"]');
+  hung = 'plain';
+};
 const KINDS = ['taken', 'added', 'dyed', 'turned'];
 const sealAll = async () => {
   for (let s = await sale(); s.hidden.length; s = await sale()) {
@@ -41,6 +57,7 @@ const bareSpot = (s) => {
 check('the catalogue opens', (await text('#page h1')) === 'An Inch of Candle');
 await clickOn('[data-go="help"]');
 check('house rules open', (await text('h2')) === 'House rules');
+check('twelve lots hang on the wall', (await g.evaluate(`document.querySelectorAll('.lot-card').length`)) === 12);
 await snap('help');
 await clickOn('[data-go="back"]');
 
@@ -98,7 +115,8 @@ await sealAll();
 check('sealing the last slip sells the lot', (await sale()).phase === 'sold');
 await snap('sold');
 await sleep(1400);
-check('the hammer card opens', (await text('h2')) === 'Sold!');
+check('the hammer card opens', (await text('h2')).startsWith('Sold!'));
+check('the bill names every slip', (await g.evaluate(`document.querySelectorAll('.bill li').length`)) === 6);
 await snap('hammer');
 
 // Lot 2 by keyboard alone: steer the eyeglass onto a slip, then name the forger last
@@ -132,6 +150,75 @@ await clickOn('[data-go="leave"]');
 check('the catalogue takes the last pictures down', await g.evaluate(`getComputedStyle(document.getElementById('picture-left')).display === 'none'`));
 check('the catalogue remembers both lots', (await g.evaluate(`document.querySelectorAll('.lot-card .pins').length`)) === 2);
 await snap('catalogue');
+
+// The casebook has written down what was found
+await clickOn('[data-go="casebook"]');
+check('the casebook holds thirteen slips', (await g.evaluate(`document.querySelectorAll('.dots i.on').length`)) === 13);
+await snap('casebook');
+await clickOn('[data-go="back"]');
+
+// Wet paint: more slips land while you look
+s = await openLot(4);
+check('wet paint holds three slips back', s.total === 5 && s.wet === 3);
+await sleep(600);
+await snap('wet');
+await sealAll();
+check('the lot is not sold while paint is wet', (await sale()).phase === 'hunt');
+await sleep(1700);
+t = await sale();
+check('a fresh slip lands and the count goes up', t.total === 6 && t.wet === 2 && (await text('#left-count')) === '1');
+await snap('wet-landed');
+while ((await sale()).phase === 'hunt') {
+  await sealAll();
+  await sleep(700);
+}
+t = await sale();
+check('all eight are found in the end', t.found === 8 && t.phase === 'verdict');
+await leave();
+
+// By lantern: dark, except where the pointer looks
+await openLot(6);
+await sleep(300);
+const lum = (x, y) => g.evaluate(`(() => { const c = document.getElementById('fx'); const k = c.width / 1280; return c.getContext('2d').getImageData(${x} * k, ${y} * k, 1, 1).data[3]; })()`);
+await g.mouse('mouseMoved', 200, 300, 'none');
+await sleep(150);
+check('the pointer lights the same spot in both pictures', (await lum(236, 300)) < 60 && (await lum(926, 300)) < 60 && (await lum(200, 520)) > 200 && (await lum(890, 520)) > 200);
+await snap('lantern');
+await sealAll();
+check('slips can be sealed in the dark', (await sale()).phase === 'verdict');
+await leave();
+
+// Hung the wrong way round: a press where the slip is seen still counts
+for (const [n, how] of [[7, 'mirrored'], [12, 'inverted']]) {
+  s = await openLot(n);
+  await g.click(...at(1, s.hidden[0]));
+  check(`a press on the ${how} picture lands where it is seen`, hung === how && (await sale()).found === 1);
+  await g.mouse('mouseMoved', ...at(1, (await sale()).hidden[0]), 'none');
+  await g.key('KeyL', 'l');
+  await sleep(150);
+  await snap(how);
+  await g.key('KeyL', 'l');
+  await leave();
+}
+
+// The lot of the day is the same every time it is opened
+await clickOn('[data-go="daily"]');
+hung = await g.evaluate('inchOfCandle.sale.lot.hang');
+s = await sale();
+await leave();
+await clickOn('[data-go="daily"]');
+hung = await g.evaluate('inchOfCandle.sale.lot.hang');
+t = await sale();
+check('the lot of the day hangs the same slips again', s.mode === 'daily' && s.hidden.map((h) => h.id).join() === t.hidden.map((h) => h.id).join());
+while ((await sale()).phase === 'hunt') {
+  await sealAll();
+  await sleep(700);
+}
+await accuse((await sale()).guilty);
+await sleep(1300);
+await clickOn('[data-go="leave"]');
+hung = 'plain';
+check('selling it is remembered', (await text('[data-go="daily"]')).includes('sold'));
 
 // The candle goes out
 await clickOn('.big.main');

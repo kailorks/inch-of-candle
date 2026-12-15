@@ -211,6 +211,30 @@ export class Pen {
     return path;
   }
 
+  /** A limb that thins from width w0 to w1 along a smooth line: tails, necks, tentacles, ribbons of smoke. */
+  taper(pts, w0, w1, o = {}) {
+    const n = pts.length;
+    const at = (i) => pts[Math.max(0, Math.min(n - 1, i))];
+    const spine = [];
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 6; k++) {
+      const t = k / 6;
+      const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      spine.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t)));
+    }
+    spine.push(pts[n - 1]);
+    const left = [];
+    const right = [];
+    spine.forEach(([x, y], i) => {
+      const [x0, y0] = spine[Math.max(0, i - 1)];
+      const [x1, y1] = spine[Math.min(spine.length - 1, i + 1)];
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const half = (w0 + ((w1 - w0) * i) / (spine.length - 1)) / 2;
+      left.push([x - ((y1 - y0) / len) * half, y + ((x1 - x0) / len) * half]);
+      right.unshift([x + ((y1 - y0) / len) * half, y - ((x1 - x0) / len) * half]);
+    });
+    return this.put(this.curvePath([...left, ...right]), { d: Math.min(w0, w1) * 0.3 + 2, hatch: false, ...o });
+  }
+
   dot(x, y, r, f = this.ink) {
     const c = this.ctx;
     c.fillStyle = f;

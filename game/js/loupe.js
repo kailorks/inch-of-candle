@@ -43,7 +43,11 @@ export function drawLoupe(ctx, spot, pictures) {
     ctx.fillStyle = '#2a1220';
     ctx.fillRect(x - R, y - R, R * 2, R * 2);
     const half = R / ZOOM;
-    ctx.drawImage(pic, (x - f.x - half) * k, (y - f.y - half) * k, half * 2 * k, half * 2 * k, x - R, y - R, R * 2, R * 2);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(f.flipX ? -1 : 1, f.flipY ? -1 : 1);
+    ctx.drawImage(pic, (spot.x * PIC_SCALE - half) * k, (spot.y * PIC_SCALE - half) * k, half * 2 * k, half * 2 * k, -R, -R, R * 2, R * 2);
+    ctx.restore();
     const g = ctx.createLinearGradient(x - R, y - R, x + R, y + R);
     g.addColorStop(0, 'rgba(255,255,255,.28)');
     g.addColorStop(0.4, 'rgba(255,255,255,0)');

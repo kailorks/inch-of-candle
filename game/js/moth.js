@@ -1,6 +1,6 @@
 // Tansy and her sisters: moths that circle the flame until called, then go and look at a slip for you.
 import { Pen, hash } from './pen.js';
-import { toStage } from './layout.js';
+import { PANELS, toStage } from './layout.js';
 import { flamePoint } from './candle.js';
 
 const FLIGHT = 0.9; // seconds from the candle to the picture
@@ -49,9 +49,14 @@ export class Moths {
     if (k === 1) {
       const fade = Math.min(1, (FLIGHT + STAY - age) / 0.8);
       const R = e.r + 26;
+      const f = PANELS[panel];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(f.x, f.y, f.w, f.h);
+      ctx.clip();
       const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, R);
-      g.addColorStop(0, `rgba(255,244,180,${0.5 * fade})`);
-      g.addColorStop(0.7, `rgba(255,226,130,${0.3 * fade})`);
+      g.addColorStop(0, `rgba(255,244,180,${0.26 * fade})`);
+      g.addColorStop(0.7, `rgba(255,226,130,${0.22 * fade})`);
       g.addColorStop(1, 'rgba(255,226,130,0)');
       ctx.fillStyle = g;
       ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
@@ -69,6 +74,7 @@ export class Moths {
         ctx.arc(cx + Math.cos(q) * e.r * 0.8, cy + Math.sin(q) * e.r * 0.66, 3.6 - i * 0.3, 0, 7);
         ctx.fill();
       }
+      ctx.restore();
     }
     moth(ctx, fx + (tx - fx) * s, fy + (ty - fy) * s - Math.sin(k * Math.PI) * 60, 1.15, time, 0.3);
   }

@@ -1,5 +1,5 @@
 // Mouse and keyboard, turned into the few things a player can do.
-import { toPicture } from './layout.js';
+import { PANELS, toPicture, toStage } from './layout.js';
 
 const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 
@@ -61,17 +61,19 @@ export class Input {
   /** Glide the eyeglass while arrows are held, gathering speed; off one picture's edge it enters the other. */
   step(dt) {
     if (!this.held.size || !this.spot) return;
-    const s = { ...this.spot };
+    let { panel } = this.spot;
+    let [x, y] = toStage(panel, this.spot.x, this.spot.y); // steer by what is seen, whichever way the picture hangs
     for (const [code, t] of this.held) {
       this.held.set(code, t + dt);
       const v = Math.min(430, 110 + t * 520) * dt;
-      s.x += ARROWS[code][0] * v;
-      s.y += ARROWS[code][1] * v;
+      x += ARROWS[code][0] * v;
+      y += ARROWS[code][1] * v;
     }
-    if (s.x < 0 && s.panel) Object.assign(s, { panel: 0, x: 598 });
-    else if (s.x > 600 && !s.panel) Object.assign(s, { panel: 1, x: 2 });
-    s.x = Math.max(0, Math.min(600, s.x));
-    s.y = Math.max(0, Math.min(639, s.y));
-    this.spot = s;
+    if (x < PANELS[panel].x && panel) [panel, x] = [0, PANELS[0].x + PANELS[0].w - 2];
+    else if (x > PANELS[panel].x + PANELS[panel].w && !panel) [panel, x] = [1, PANELS[1].x + 2];
+    const f = PANELS[panel];
+    x = Math.max(f.x, Math.min(f.x + f.w - 0.5, x));
+    y = Math.max(f.y, Math.min(f.y + f.h - 0.5, y));
+    this.spot = toPicture(x, y);
   }
 }

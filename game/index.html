@@ -19,9 +19,10 @@
   <div id="hud" hidden>
     <header id="lot-plate">
       <span id="lot-number"></span>
+      <span id="lot-hang"></span>
       <h1 id="lot-title"></h1>
-      <span id="lot-artist"></span>
     </header>
+    <p id="hook">One of these is a <b>forgery</b>. Seal every slip before<br>the flame dies, then <b>name the forger</b>.</p>
     <div id="purse"><b id="purse-sum">0</b> guineas</div>
     <nav id="tools">
       <button id="btn-sound" title="Sound (M)" aria-label="Sound">♪</button>
@@ -33,7 +34,9 @@
       <span id="found-count"></span>
     </section>
     <div id="clock"></div>
+    <div id="stake"></div>
     <section id="suspects" aria-label="Suspects: click one twice to name the forger"></section>
+    <p id="contents"></p>
     <section id="ledger">
       <div id="seal-row"></div>
       <p id="ledger-line"></p>
@@ -43,6 +46,7 @@
     </section>
   </div>
 
+  <div id="cry" hidden><b></b><span></span></div>
   <div id="page" hidden></div>
 </main>
 <p id="status" class="sr-only" aria-live="assertive"></p>

@@ -53,7 +53,7 @@ export function forge(scene, { count, sly }, rnd) {
   const clear = (r) => chosen.every(({ region: c }) => Math.abs(c.x - r.x) > c.rx + r.rx - 4 || Math.abs(c.y - r.y) > c.ry + r.ry - 4);
   const draft = (kind, wanted) => {
     for (const s of order) {
-      if (!wanted) break;
+      if (wanted < 1) break;
       if (s.kind !== kind || chosen.some((c) => c.id === s.id)) continue;
       const region = measureSlip(scene, s.id);
       if (!clear(region)) continue;
@@ -63,6 +63,11 @@ export function forge(scene, { count, sly }, rnd) {
   };
   draft(guilty, shares[guilty]);
   for (const kind of KINDS) if (kind !== guilty) draft(kind, shares[kind]);
+  // a kind that ran out of clear ground lends its turn to another, so long as the guilty hand still stands out
+  const tally = (kind) => chosen.filter((c) => c.kind === kind).length;
+  for (const kind of KINDS) {
+    if (kind !== guilty) draft(kind, Math.min(count - chosen.length, tally(guilty) - 1 - tally(kind)));
+  }
   return { guilty, slips: shuffle(chosen, rnd), forgedSide: rnd() < 0.5 ? 0 : 1 };
 }
 

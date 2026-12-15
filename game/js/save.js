@@ -1,6 +1,7 @@
-// What the saleroom remembers between visits: best result for each lot, the longest candle, the sound switch.
+// What the saleroom remembers between visits: best result for each lot, the casebook of slips
+// and forgers, the lot of the day, the longest candle, the sound switch.
 const KEY = 'inch-of-candle/1';
-const blank = () => ({ lots: {}, long: { pictures: 0, slips: 0 }, sound: true });
+const blank = () => ({ lots: {}, known: {}, caught: {}, daily: { last: 0, run: 0, guineas: 0 }, long: { pictures: 0, slips: 0 }, sound: true });
 
 export const record = load();
 
@@ -28,6 +29,27 @@ export function keepLot(id, pins, guineas) {
   record.lots[id] = { pins: Math.max(pins, old?.pins || 0), guineas: Math.max(guineas, old?.guineas || 0) };
   keep();
   return better;
+}
+
+/** Write a sealed slip into the casebook; true the first time it is ever found. */
+export function keepSlip(sceneId, slipId) {
+  const page = (record.known[sceneId] ||= []);
+  if (page.includes(slipId)) return false;
+  page.push(slipId);
+  keep();
+  return true;
+}
+
+export function keepForger(kind) {
+  record.caught[kind] = (record.caught[kind] || 0) + 1;
+  keep();
+}
+
+/** Remember today's lot, and how many days in a row it makes. */
+export function keepDaily(day, run, guineas) {
+  const again = record.daily.last === day;
+  record.daily = { last: day, run: again ? run : run + 1, guineas: again ? Math.max(guineas, record.daily.guineas) : guineas };
+  keep();
 }
 
 export function keepLong(pictures, slips) {

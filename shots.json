@@ -1,6 +1,6 @@
 [
-  { "name": "1-hunt.jpg", "query": "?fresh&shot=hunt&lot=4&seed=7&found=5&left=0.42&purse=412" },
-  { "name": "2-moth.jpg", "query": "?fresh&shot=moth&lot=6&seed=3&found=6&left=0.24&purse=655&age=4" },
-  { "name": "3-accuse.jpg", "query": "?fresh&shot=accuse&lot=5&seed=11&found=6&left=0.35&purse=530" },
+  { "name": "1-hunt.jpg", "query": "?fresh&shot=hunt&lot=8&seed=22&found=5&order=bulb,trumpet,podium,saddle,coat&left=0.16&purse=412&moth=0.7" },
+  { "name": "2-mirrored-loupe.jpg", "query": "?fresh&shot=hunt&lot=7&seed=3&found=5&left=0.3&purse=300&loupe&look=220,270" },
+  { "name": "3-sold.jpg", "query": "?fresh&shot=sold&lot=8&seed=22&found=10&accuse&left=0.16&purse=412" },
   { "name": "4-catalogue.jpg", "query": "?fresh&shot=catalogue" }
 ]

@@ -1,20 +1,25 @@
 // An Inch of Candle: hangs the pictures, runs the clock and passes every click to the sale.
-import { LOTS, longCandleLot } from './lots.js';
 import { Sale, PROOF } from './sale.js';
 import { forge, seeded } from './forgery.js';
+import { HANGS, holdBack } from './hangs.js';
+import { dailyLot, runOfDays } from './daily.js';
+import { LOTS, longCandleLot } from './lots.js';
 import { paintPicture } from './painter.js';
 import { paintRoom, paintHall } from './gallery.js';
-import { PANELS, PIC_SCALE, STAGE_W, STAGE_H } from './layout.js';
+import { PANELS, PIC_SCALE, STAGE_W, STAGE_H, turnRight } from './layout.js';
 import { drawCandle, drawLight } from './candle.js';
+import { drawDark, lightsFor } from './dark.js';
 import { drawFinds, drawMissed, drawMisses, drawRibbon } from './marks.js';
 import { Moths } from './moth.js';
 import { drawTwin, drawLoupe } from './loupe.js';
-import { buildHud, openHud, closeHud, refreshHud, say } from './hud.js';
-import { hidePage, showCatalogue, showHelp, showPause, showHammer, showOut, HALL_FRAMES } from './pages.js';
+import { buildHud, openHud, closeHud, refreshHud, recount, cry, say } from './hud.js';
+import { hidePage, showPause } from './pages.js';
+import { showCatalogue, HALL_FRAMES } from './catalogue.js';
+import { showHammer, showOut } from './verdicts.js';
 import { Input } from './input.js';
 import { FORGERS, forgerOf } from './forgers.js';
 import { play, wake, setSound, sound, musicBox } from './sound.js';
-import { record, keep, keepLot, keepLong } from './save.js';
+import { record, keep, keepLot, keepLong, keepDaily, keepSlip, keepForger } from './save.js';
 import { stageShot } from './shots.js';
 
 const $ = (id) => document.getElementById(id);
@@ -31,6 +36,7 @@ const game = {
   armedAt: 0,
   hastyAt: -9, // when the player last accused someone without evidence
   loupe: false,
+  dark: 0, // how deep the dark lies over a lantern lot, 0 to 1
   paused: false,
   daylight: false,
   frozen: false,
@@ -60,23 +66,32 @@ const toStagePoint = (e) => {
 
 /** Paint the room, the true picture and the forgery. */
 function hang() {
-  const { sale } = game;
   paintRoom($('room'), game.scale);
-  const ids = sale.slips.map((s) => s.id);
-  pictures.forEach((c, i) => paintPicture(c, sale.lot.scene, i === sale.forgedSide ? ids : [], PIC_SCALE * game.scale));
+  for (const side of [0, 1]) paintSide(side);
+}
+
+function paintSide(side) {
+  const { sale } = game;
+  const slips = side === sale.forgedSide ? sale.slips.map((s) => s.id) : [];
+  paintPicture(pictures[side], sale.lot.scene, slips, PIC_SCALE * game.scale);
+  const { flipX, flipY } = PANELS[side];
+  pictures[side].style.transform = `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`;
 }
 
 export function openLot(lot, { mode, seed = Math.floor(Math.random() * 1e9), left, purse = 0, slipsSoFar = 0 }) {
+  const twist = HANGS[lot.hang];
   const forgery = forge(lot.scene, lot, seeded(seed));
-  game.sale = new Sale({ lot, ...forgery, seconds: lot.seconds, mode, left, purse });
+  game.sale = new Sale({ lot, ...forgery, ...holdBack(forgery.slips, lot.hang), seconds: lot.seconds, mode, left, purse });
   game.sale.slipsSoFar = slipsSoFar;
-  Object.assign(game, { armed: null, gust: 0, paused: false, loupe: false, moths: new Moths() });
+  turnRight(twist);
+  Object.assign(game, { dark: twist.dark ? 1 : 0, armed: null, gust: 0, paused: false, loupe: false, moths: new Moths() });
   hidePage();
   pictures.forEach((c) => (c.hidden = false));
   stage.classList.add('hunting');
   hang();
   openHud(game.sale);
-  say(`Lot ${lot.number}, ${lot.scene.title}. ${game.sale.slips.length} differences to find.`);
+  if (lot.hang !== 'plain') cry(twist.cry, twist.rule);
+  say(`${lot.scene.title}. ${twist.rule} ${game.sale.slips.length} differences to find.`);
   return game.sale;
 }
 
@@ -84,6 +99,20 @@ function playLot(i) {
   wake();
   play('turn');
   openLot(LOTS[i], { mode: game.daylight ? 'daylight' : 'season' });
+}
+
+function playDaily() {
+  wake();
+  play('turn');
+  const today = dailyLot();
+  openLot(today.lot, { mode: 'daily', seed: today.seed });
+}
+
+/** The same kind of sale once more. */
+function playAgain({ mode, lot }) {
+  if (mode === 'long') playLong();
+  else if (mode === 'daily') playDaily();
+  else playLot(lot.number - 1);
 }
 
 function playLong() {
@@ -111,8 +140,8 @@ function catalogue() {
     scale: game.scale,
     daylight: game.daylight,
     onLot: playLot,
+    onDaily: playDaily,
     onLong: playLong,
-    onHelp: showHelp,
     onDaylight: () => {
       game.daylight = !game.daylight;
       catalogue();
@@ -125,10 +154,11 @@ function sold() {
   play('hammer');
   const result = sale.settle();
   const best = sale.mode === 'season' && keepLot(sale.lot.scene.id, result.pins, result.earned);
-  const hasNext = sale.mode === 'long' || sale.lot.number < LOTS.length;
+  if (sale.mode === 'daily') keepDaily(dailyLot().day, runOfDays(record.daily, dailyLot().day), result.earned);
+  const hasNext = sale.mode === 'long' || (sale.mode !== 'daily' && sale.lot.number < LOTS.length);
   setTimeout(() => {
     if (game.sale !== sale) return;
-    showHammer(sale, result, { best, hasNext, onNext: nextPicture, onAgain: () => playLot(sale.lot.number - 1), onLeave: catalogue });
+    showHammer(sale, result, { best, hasNext, onNext: nextPicture, onAgain: () => playAgain(sale), onLeave: catalogue });
   }, 1100);
 }
 
@@ -136,7 +166,7 @@ function candleOut() {
   const { sale } = game;
   play('out');
   const longBest = sale.mode === 'long' && keepLong(sale.lot.number - 1, sale.slipsSoFar + sale.found.length);
-  showOut(sale, { longBest, onAgain: () => (sale.mode === 'long' ? playLong() : playLot(sale.lot.number - 1)), onLeave: catalogue });
+  showOut(sale, { longBest, onAgain: () => playAgain(sale), onLeave: catalogue });
   say('The candle is out.');
 }
 
@@ -151,6 +181,7 @@ const acts = {
     const r = game.sale.stamp(spot.x, spot.y);
     if (r.type === 'find') {
       Object.assign(r.slip, { markedAt: game.time, markedPanel: spot.panel });
+      r.slip.isNew = keepSlip(game.sale.lot.scene.id, r.slip.id);
       game.moths.recall(r.slip);
       play('find', r.keen);
       stage.classList.remove('nudge');
@@ -192,6 +223,7 @@ const acts = {
     game.armed = null;
     const r = sale.accuse(kind);
     if (r.type === 'rightName') {
+      keepForger(kind);
       play('right');
       say(`Guilty: ${forgerOf(kind).name}.`);
       if (sale.phase === 'sold') sold();
@@ -226,9 +258,16 @@ function update(dt) {
   game.gust = Math.max(0, game.gust - dt * 1.6);
   input.step(dt);
   if (game.armed && game.time - game.armedAt > 4) game.armed = null;
+  if (game.sale.phase !== 'hunt') game.dark = Math.max(0, game.dark - dt * 1.4); // the lamps come up when the hunt is over
   const secondsBefore = Math.ceil(game.sale.left);
   for (const e of game.sale.tick(dt)) {
-    if (e.type === 'pin') {
+    if (e.type === 'wet') {
+      paintSide(game.sale.forgedSide);
+      recount(game.sale);
+      play('brush');
+      cry('A fresh slip!', `The forger has just changed something else: ${game.sale.remaining} to find now.`);
+      say(`A new slip has been painted. ${game.sale.remaining} left.`);
+    } else if (e.type === 'pin') {
       play('pin');
       game.gust = 0.4;
       say(`A pin has dropped. ${e.left} left.`);
@@ -243,6 +282,8 @@ export function drawFx() {
   fx.clearRect(0, 0, STAGE_W, STAGE_H);
   if (!sale) return;
   drawLight(fx, time, sale.mode === 'daylight' ? 0.85 : sale.phase === 'out' ? 0 : sale.share, game.gust);
+  const spotlit = live() ? input.spot : null;
+  drawDark(fx, time, lightsFor(sale, spotlit, game.moths.errand), game.dark);
   drawFinds(fx, sale, time);
   if (sale.phase === 'out') drawMissed(fx, sale, time);
   drawMisses(fx, sale, time);
@@ -288,5 +329,5 @@ musicBox(() => game.sale && game.sale.share < 0.28 && game.sale.mode !== 'daylig
 fit();
 catalogue();
 window.inchOfCandle = Object.assign(game, { input }); // for the repository's play-test
-stageShot(new URLSearchParams(location.search), { game, input, openLot, drawFx });
+stageShot(new URLSearchParams(location.search), { game, input, openLot, drawFx, finish: sold });
 requestAnimationFrame(frame);
