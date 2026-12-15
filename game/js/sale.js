@@ -12,7 +12,7 @@ const MAX_KEEN = 5;
 
 export class Sale {
   /**
-   * lot: catalogue entry · slips: [{id, kind, name, region}] · guilty: forger kind · seconds: full candle
+   * lot: catalogue entry · slips: [{id, kind, name, region}] · guilty: the forger kinds at work, one or two · seconds: full candle
    * wet: slips the forger has yet to paint · mode: 'season' | 'daily' | 'long' | 'daylight' · left: seconds already left on the candle (the long candle carries over)
    */
   constructor({ lot, slips, wet = [], guilty, seconds, mode = 'season', left = seconds, purse = 0, forgedSide = 1 }) {
@@ -28,13 +28,18 @@ export class Sale {
     this.moths = 3;
     this.hinted = new Map(); // slip id → times the moth has shown it
     this.cleared = new Set(); // suspects wrongly named
-    this.named = null; // the forger, once rightly named
+    this.named = []; // forgers rightly named so far
     this.namedFor = 0;
     this.earned = 0;
   }
 
   get remaining() {
     return this.slips.length - this.found.length;
+  }
+
+  /** Has every guilty hand been named? */
+  get solved() {
+    return this.named.length === this.guilty.length;
   }
 
   get share() {
@@ -90,28 +95,28 @@ export class Sale {
     this.pay(slip.paid);
     if (this.mode === 'long') this.left = Math.min(this.seconds, this.left + 6);
     const done = !this.remaining && !this.wet.length;
-    if (done) this.phase = this.named ? 'sold' : 'verdict';
+    if (done) this.phase = this.solved ? 'sold' : 'verdict';
     else if (!this.remaining) this.nextWet = Math.min(this.nextWet, this.time + 1.2);
     return { type: 'find', slip, keen: this.keen, number: this.found.length, last: done };
   }
 
   /** Name the forger. Early and right pays more; wrong burns the candle and clears that suspect. */
   accuse(kind) {
-    if (this.named || this.cleared.has(kind) || !['hunt', 'verdict'].includes(this.phase)) return { type: 'idle' };
+    if (this.solved || this.named.includes(kind) || this.cleared.has(kind) || !['hunt', 'verdict'].includes(this.phase)) return { type: 'idle' };
     if (this.found.length < PROOF) return { type: 'tooSoon' };
-    if (kind !== this.guilty) {
+    if (!this.guilty.includes(kind)) {
       this.cleared.add(kind);
       this.keen = 0;
       this.burn(WRONG_NAME_BURN);
       return { type: 'wrongName', kind };
     }
     const pay = this.accusationPrize();
-    this.named = kind;
-    this.namedFor = pay;
+    this.named.push(kind);
+    this.namedFor += pay;
     this.namedWith = this.remaining + this.wet.length;
     this.pay(pay);
     if (this.mode === 'long') this.left = Math.min(this.seconds, this.left + 12);
-    if (this.phase === 'verdict') this.phase = 'sold';
+    if (this.phase === 'verdict' && this.solved) this.phase = 'sold';
     return { type: 'rightName', kind, pay };
   }
 

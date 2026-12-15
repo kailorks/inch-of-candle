@@ -9,7 +9,7 @@ const GILT = '#e3b04f';
 
 export default {
   id: 'hat-shop',
-  title: 'Madame Plume, Hatter',
+  title: 'Madame Plume, Hats',
   by: 'Delphine Bandeau',
   slips: [
     { id: 'scissors', kind: 'taken', tier: 2, name: 'the scissors on the table' },

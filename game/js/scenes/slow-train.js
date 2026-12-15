@@ -10,7 +10,7 @@ const BRASS = '#e3b04f';
 
 export default {
   id: 'slow-train',
-  title: 'The Slow Train to Nettle End',
+  title: 'The Slow Train',
   by: 'Humphrey Coble',
   slips: [
     { id: 'kite', kind: 'taken', tier: 1, name: 'the kite over the hill' },

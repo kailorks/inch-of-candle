@@ -13,8 +13,9 @@ const report = await evaluate(`(async () => {
   const short = [];
   for (const l of LOTS) for (let seed = 1; seed <= 150; seed++) {
     const f = forge(l.scene, l, seeded(seed));
-    const n = f.slips.filter((s) => s.kind === f.guilty).length;
-    const rival = Math.max(...['taken', 'added', 'dyed', 'turned'].filter((k) => k !== f.guilty).map((k) => f.slips.filter((s) => s.kind === k).length));
+    const count = (kinds) => kinds.map((k) => f.slips.filter((s) => s.kind === k).length);
+    const n = Math.min(...count(f.guilty));
+    const rival = Math.max(...count(['taken', 'added', 'dyed', 'turned'].filter((k) => !f.guilty.includes(k))));
     if (f.slips.length < l.count || n <= rival) short.push(l.scene.id + ' seed ' + seed + ': ' + f.slips.length + '/' + l.count + ', guilty ' + n + ' v ' + rival);
   }
   return { rows, ms, short, drawn: LOTS.length * 150 };

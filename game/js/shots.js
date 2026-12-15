@@ -28,7 +28,7 @@ export function stageShot(q, { game, input, openLot, drawFx, finish }) {
     sale.time = burnt;
     sale.left = sale.seconds - burnt;
     if (q.has('moth')) game.moths.send(sale.callMoth(() => num('moth', 0.5)), game.time - 3);
-    if (q.has('accuse')) sale.accuse(sale.guilty);
+    if (q.has('accuse')) sale.guilty.forEach((kind) => sale.accuse(kind));
     const [x, y] = (q.get('look') || '').split(',').map(Number);
     if (y) input.spot = { panel: num('eye', 0), x, y };
     game.loupe = q.has('loupe');

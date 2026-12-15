@@ -1,25 +1,28 @@
 // An Inch of Candle: hangs the pictures, runs the clock and passes every click to the sale.
+// the rules
 import { Sale, PROOF } from './sale.js';
 import { forge, seeded } from './forgery.js';
-import { HANGS, holdBack } from './hangs.js';
-import { dailyLot, runOfDays } from './daily.js';
-import { LOTS, longCandleLot } from './lots.js';
-import { paintPicture } from './painter.js';
-import { paintRoom, paintHall } from './gallery.js';
+import { HANGS, holdBack, rehang } from './hangs.js';
+// what the player sees and does on the stage
 import { PANELS, PIC_SCALE, STAGE_W, STAGE_H, turnRight } from './layout.js';
-import { drawCandle, drawLight } from './candle.js';
-import { drawDark, lightsFor } from './dark.js';
+import { paintPicture, cutInFour } from './painter.js';
 import { drawFinds, drawMissed, drawMisses, drawRibbon } from './marks.js';
+import { drawCandle, drawLight } from './candle.js';
 import { Moths } from './moth.js';
 import { drawTwin, drawLoupe } from './loupe.js';
-import { buildHud, openHud, closeHud, refreshHud, recount, cry, say } from './hud.js';
-import { hidePage, showPause } from './pages.js';
-import { showCatalogue, HALL_FRAMES } from './catalogue.js';
-import { showHammer, showOut } from './verdicts.js';
+import { drawDark, lightsFor } from './dark.js';
 import { Input } from './input.js';
+import { paintRoom, paintHall } from './gallery.js';
 import { FORGERS, forgerOf } from './forgers.js';
 import { play, wake, setSound, sound, musicBox } from './sound.js';
 import { record, keep, keepLot, keepLong, keepDaily, keepSlip, keepForger } from './save.js';
+// the catalogue, its pictures and the pages around a sale
+import { hidePage, showPause } from './pages.js';
+import { showHammer, showOut } from './verdicts.js';
+import { LOTS, longCandleLot } from './lots.js';
+import { dailyLot, runOfDays } from './daily.js';
+import { buildHud, openHud, closeHud, refreshHud, recount, cry, say } from './hud.js';
+import { showCatalogue, HALL_FRAMES } from './catalogue.js';
 import { stageShot } from './shots.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,7 +77,8 @@ function paintSide(side) {
   const { sale } = game;
   const slips = side === sale.forgedSide ? sale.slips.map((s) => s.id) : [];
   paintPicture(pictures[side], sale.lot.scene, slips, PIC_SCALE * game.scale);
-  const { flipX, flipY } = PANELS[side];
+  const { flipX, flipY, quarters } = PANELS[side];
+  if (quarters) cutInFour(pictures[side], quarters);
   pictures[side].style.transform = `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`;
 }
 
@@ -83,7 +87,7 @@ export function openLot(lot, { mode, seed = Math.floor(Math.random() * 1e9), lef
   const forgery = forge(lot.scene, lot, seeded(seed));
   game.sale = new Sale({ lot, ...forgery, ...holdBack(forgery.slips, lot.hang), seconds: lot.seconds, mode, left, purse });
   game.sale.slipsSoFar = slipsSoFar;
-  turnRight(twist);
+  turnRight(twist, rehang(lot.hang, seed));
   Object.assign(game, { dark: twist.dark ? 1 : 0, armed: null, gust: 0, paused: false, loupe: false, moths: new Moths() });
   hidePage();
   pictures.forEach((c) => (c.hidden = false));
@@ -209,7 +213,7 @@ const acts = {
   accuse(kind) {
     if (typeof kind === 'number') kind = FORGERS[kind].kind;
     const { sale } = game;
-    if (!live() || sale.named || sale.cleared.has(kind)) return;
+    if (!live() || sale.solved || sale.named.includes(kind) || sale.cleared.has(kind)) return;
     if (sale.found.length < PROOF) {
       game.hastyAt = game.time;
       play('tick');

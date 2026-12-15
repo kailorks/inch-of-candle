@@ -1,5 +1,5 @@
 // Lot: "The Last Lot". The saleroom itself, with all four suspects in the front row and the candle nearly out.
-import { lighter, darker, hash } from '../pen.js';
+import { darker } from '../pen.js';
 import { folk } from '../folk.js';
 import { FORGERS } from '../forgers.js';
 import { clockFace, flower, teapot } from '../props.js';
@@ -23,7 +23,7 @@ export default {
     { id: 'mouse', kind: 'added', tier: 2, name: 'a mouse under the table' },
     { id: 'buttonhole', kind: 'added', tier: 3, name: "a flower in Harlan Skip's coat" },
     { id: 'cup', kind: 'added', tier: 2, name: 'a teapot on the candle table' },
-    { id: 'drapes', kind: 'dyed', tier: 1, name: 'the left-hand curtain' },
+    { id: 'badge', kind: 'dyed', tier: 1, name: 'the star on the rostrum' },
     { id: 'waistcoat', kind: 'dyed', tier: 2, name: "the auctioneer's coat" },
     { id: 'vase', kind: 'dyed', tier: 2, name: 'the tall vase' },
     { id: 'sail', kind: 'dyed', tier: 3, name: 'the sail in the sea picture' },
@@ -56,13 +56,10 @@ function saleroom(p, on) {
   for (let x = 6; x < 600; x += 74) p.rect(x, 434, 60, 70, { f: '#70423a' });
   p.rect(-5, 412, 610, 13, { f: '#a5633f' });
   p.rect(-5, 510, 610, 140, { f: '#7a3f46', d: 0 });
-  const left = on('drapes') ? '#3f7f8a' : '#b5383a';
-  const drape = (pts, c) => {
-    p.blob(pts, { f: c });
-  };
-  drape([[-20, -20], [78, -20], [60, 60], [34, 130], [20, 210], [26, 300], [38, 416], [-20, 416]], left);
+  const left = '#b5383a';
+  p.blob([[-20, -20], [78, -20], [60, 60], [34, 130], [20, 210], [26, 300], [38, 416], [-20, 416]], { f: left });
   for (const x of [8, 30, 52]) p.line([[x + 4, -5], [x - 6, 90], [x * 0.4, 190]], { curve: true, w: 1.6, s: darker(left, 0.4) });
-  drape([[620, -20], [522, -20], [540, 60], [566, 130], [580, 210], [574, 300], [562, 416], [620, 416]], '#b5383a');
+  p.blob([[620, -20], [522, -20], [540, 60], [566, 130], [580, 210], [574, 300], [562, 416], [620, 416]], { f: '#b5383a' });
   for (const x of [592, 570, 548]) p.line([[x - 4, -5], [x + 6, 90], [600 - (600 - x) * 0.4, 190]], { curve: true, w: 1.6, s: '#6a2438' });
   for (const [x, k] of [[18, -1], [582, 1]]) {
     p.line([[x - 24, 214], [x, 220], [x + 24, 214]], { curve: true, w: 9 });
@@ -152,7 +149,7 @@ function rostrum(p, on) {
   p.poly([[226, 396], [374, 396], [364, 516], [236, 516]], { f: WOOD });
   p.rect(216, 384, 168, 15, { f: '#b5764a' });
   p.poly([[244, 412], [356, 412], [350, 502], [250, 502]], { f: '#a5673f', d: 2 });
-  p.star(300, 456, 30, { f: GILT, d: 3 }, 8, 0.7);
+  p.star(300, 456, 32, { f: on('badge') ? '#4f9fb0' : GILT, d: 3 }, 8, 0.7);
   p.blob([[292, 474], [294, 456], [306, 456], [308, 474]], { f: '#fdf4dc', d: 0, w: 1.5 });
   p.blob([[294, 454], [300, 438], [306, 454], [300, 458]], { f: '#e5573c', d: 0, w: 1.4 });
 }
@@ -230,12 +227,9 @@ function frontRow(p, on) {
   }
   FORGERS.forEach((f, i) => {
     const x = 76 + i * 149;
-    p.blob([[x - 62, 660], [x - 60, 596], [x - 40, 572], [x + 40, 572], [x + 60, 596], [x + 62, 660]], { f: hash(i, 3) > 2 ? GILT : '#8f2f3f' });
+    p.blob([[x - 62, 660], [x - 60, 596], [x - 40, 572], [x + 40, 572], [x + 60, 596], [x + 62, 660]], { f: '#8f2f3f' });
     p.line([[x - 56, 610], [x - 38, 582], [x + 38, 582], [x + 56, 610]], { curve: true, w: 3, s: GILT });
     p.at(x - 51, 542, { s: 1.02 }, () => f.draw(p));
   });
   if (on('buttonhole')) flower(p, 552, 628, 10, '#ffd65e', { eye: '#c8483a' });
-  p.ctx.globalAlpha = 0.5;
-  p.line([[0, 512], [600, 512]], { w: 1.4, s: lighter(WALL, 0.2) });
-  p.ctx.globalAlpha = 1;
 }

@@ -7,7 +7,7 @@ const WHALE = '#4a6fa0';
 
 export default {
   id: 'whale-village',
-  title: 'The Village on the Whale',
+  title: 'The Whale Village',
   by: 'Morwenna Pilchard',
   slips: [
     { id: 'bell', kind: 'taken', tier: 2, name: 'the bell in the tower' },

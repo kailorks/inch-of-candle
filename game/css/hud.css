@@ -67,6 +67,8 @@
 #ledger { position: absolute; right: 14px; top: 686px; width: 416px; height: 106px; padding: 7px 10px; border: 2.5px solid var(--ink); border-radius: 8px; background: var(--paper); box-shadow: 0 4px 9px #0007; }
 #seal-row { display: flex; gap: 4px; height: 31px; align-items: center; }
 #seal-row i { flex: 0 0 29px; height: 29px; border-radius: 50%; border: 2px dashed #a58a7a; font: bold 16px/26px var(--face); text-align: center; color: #a58a7a; }
+#seal-row.many { gap: 3px; }
+#seal-row.many i { flex-basis: 26px; height: 26px; font-size: 15px; line-height: 23px; }
 #seal-row i.on { border: 2px solid var(--ink); background: var(--wax); color: #fff3d6; box-shadow: inset -2px -3px 0 #0003; }
 #seal-row i.wet { border-style: dotted; background: #dbe8ef; color: #4b7a94; }
 #ledger-line { margin: 3px 0 0; font-size: 17px; line-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

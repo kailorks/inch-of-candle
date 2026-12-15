@@ -19,7 +19,7 @@
 
 ## What there is to find
 
-Twelve pictures hold 240 slips between them, twenty in each and five of every kind. A sale hangs a fresh seeded set every time and swaps which side is forged, so a lot can be played again. The season climbs from 6 slips to 12 and leans towards the smaller, slyer ones.
+Twenty-four pictures hold 480 slips between them, twenty in each and five of every kind. A sale hangs a fresh seeded set every time and swaps which side is forged, so a lot can be played again. The season climbs from 6 slips to 13 and leans towards the smaller, slyer ones.
 
 It also hangs the pictures in stranger ways as it goes:
 
@@ -29,13 +29,15 @@ It also hangs the pictures in stranger ways as it goes:
 | Wet paint | the forger is still at work, and three more slips land while you look |
 | By lantern | the room is dark, and your pointer lights the same spot in both pictures |
 | Mirrored | the right-hand picture hangs back to front |
+| Cut in four | the right-hand picture was cut up and its quarters hang in the wrong places |
+| Two hands | two forgers worked on it together, and both must be named |
 | Upside down | the right-hand picture hangs on its head |
 
 ![The Good Ship Marmalade hung mirrored, with the loupe over the same patch of sail in both pictures](screenshots/2-mirrored-loupe.jpg)
 
 - **Lot of the day:** one picture, one hang and one set of slips picked by the date, the same for everyone, with a count of days in a row.
 - **The Long Candle:** the endless mode. One flame carries over from picture to picture, each find adds a little wax, and every third picture hangs strangely.
-- **The casebook** keeps a wax dot for each of the 240 slips you have ever found, and how often you caught each forger.
+- **The casebook** keeps a dot for each of the 480 slips you have ever found, and how often you caught each forger.
 - **By daylight** takes the clock away.
 
 | Control | What it does |
@@ -56,7 +58,7 @@ Needs Node 22.18 or later and a desktop browser. The hand-in for make.fun is `mk
 
 ## Checks
 
-- `node tools/slipcheck.mjs` paints every picture with and without each slip and measures the change in pixels: none may be too faint to see or too large to be a fair target. It then draws 1,800 forgeries and checks that each has the promised number of slips and one clear culprit.
+- `node tools/slipcheck.mjs` paints every picture with and without each slip and measures the change in pixels: none may be too faint to see or too large to be a fair target. It then draws 3,600 forgeries and checks that each has the promised number of slips and a clear culprit, or two where two are at work.
 - `node tools/playtest.mjs` plays the game in headless Chrome with real mouse and key events: finds, misses, hints, accusations, every way of hanging a lot, winning, losing, the lot of the day, the casebook, the Long Candle, daylight and a small window.
 - `node tools/shoot.mjs` renders the screenshots from the game's own `?shot=` scenes.
 
@@ -66,11 +68,11 @@ Needs Node 22.18 or later and a desktop browser. The hand-in for make.fun is `mk
 | --- | --- |
 | `game/js/sale.js` | the rules of a lot, with no drawing in them |
 | `game/js/forgery.js` | picks a fair, seeded set of slips and measures where each one shows |
-| `game/js/hangs.js`, `dark.js` | the five ways to hang a lot; the lantern light |
-| `game/js/lots.js`, `daily.js` | the twelve lots and the Long Candle; the lot of the day |
+| `game/js/hangs.js`, `dark.js` | the seven ways to hang a lot; the lantern light |
+| `game/js/lots.js`, `daily.js` | the twenty-four lots and the Long Candle; the lot of the day |
 | `game/js/forgers.js` | the four suspects and their portraits |
-| `game/js/scenes/` | the twelve pictures, each with its twenty slips |
-| `game/js/layout.js` | where things hang, and turning a press into a spot on a flipped picture |
+| `game/js/scenes/` | the twenty-four pictures, each with its twenty slips |
+| `game/js/layout.js` | where things hang, and turning a press into a spot on a flipped or cut-up picture |
 | `game/js/pen.js`, `folk.js`, `props.js`, `painter.js` | the ink-and-wash pen, animal figures, shared objects, putting a picture on canvas |
 | `game/js/candle.js`, `marks.js`, `moth.js`, `loupe.js`, `gallery.js` | the flame, wax seals, hints, magnifier and saleroom |
 | `game/js/hud.js`, `catalogue.js`, `verdicts.js`, `pages.js` | labels during a hunt; the wall of lots and casebook; how a sale ends; rules and pause |

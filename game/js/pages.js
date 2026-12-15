@@ -44,10 +44,10 @@ export function showHelp() {
       <li><kbd>H</kbd> a moth circles near a slip, which then pays only 10</li>
       <li><kbd>1</kbd>–<kbd>4</kbd> accuse a suspect (press twice)</li>
       <li><kbd>P</kbd> pause &nbsp; <kbd>M</kbd> sound</li>
-    </ul><ul>
       <li><b>A wrong press</b> burns 7 seconds, a wrong name 15</li>
       <li><b>Keen eye:</b> finds within 14 seconds pay up to ×5</li>
       <li><b>Three pins</b> stand in the wax: each left pays 25</li>
+    </ul><ul>
       ${TWISTS.map((t) => `<li><b>${HANGS[t].name}:</b> ${HANGS[t].rule}</li>`).join('')}
     </ul></div>
     <div class="row"><button class="big main" data-go="back">Back</button></div></div>`);

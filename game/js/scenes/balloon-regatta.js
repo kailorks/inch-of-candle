@@ -20,7 +20,7 @@ export default {
     { id: 'banner', kind: 'added', tier: 2, name: "a pennant on the fox's balloon" },
     { id: 'pond', kind: 'added', tier: 3, name: 'a pond among the fields' },
     { id: 'telescope', kind: 'added', tier: 2, name: "the bear's telescope" },
-    { id: 'panel', kind: 'dyed', tier: 1, name: 'a stripe of the great balloon' },
+    { id: 'panel', kind: 'dyed', tier: 1, name: 'the star on the great balloon' },
     { id: 'fin', kind: 'dyed', tier: 2, name: "the fish balloon's tail" },
     { id: 'basket', kind: 'dyed', tier: 2, name: "the rabbit's basket" },
     { id: 'field', kind: 'dyed', tier: 3, name: 'one of the fields' },
@@ -149,9 +149,11 @@ function farBalloons(p, on) {
 }
 
 function greatBalloon(p, on) {
-  const m = envelope(p, 300, 124, 108, 106, ['#d4513a', CREAM, '#f2b23c', CREAM, on('panel') ? '#8a6fc0' : '#3f8f8a', CREAM, '#d4513a']);
+  const m = envelope(p, 300, 124, 108, 106, ['#d4513a', CREAM, '#f2b23c', CREAM, '#3f8f8a', CREAM, '#d4513a']);
   p.line([[196, 112], [300, 132], [404, 112]], { curve: true, w: 9 });
   p.line([[196, 112], [300, 132], [404, 112]], { curve: true, w: 5.6, s: '#f7d77a' });
+  p.star(300, 130, 34, { f: on('panel') ? '#5f7fd0' : '#f2b23c' }, 8, 0.62);
+  p.star(300, 130, 16, { f: CREAM, d: 0, w: 1.6 }, 8, 0.62);
   p.blob([[293, 268], [300, 252], [307, 268], [300, 273]], { f: '#ffcf5a', w: 1.3, d: 0 });
   basket(p, 300, m, 322, 72, '#b9804a', { sp: 'bear', s: 0.62, coat: '#3f6f9a', scarf: '#f2c14e', left: 'out', right: 'down' });
   if (on('telescope')) p.at(334, 308, { r: -0.35 }, () => {

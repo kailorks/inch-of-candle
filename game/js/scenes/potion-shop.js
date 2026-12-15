@@ -9,7 +9,7 @@ const BRASS = '#e3b04f';
 
 export default {
   id: 'potion-shop',
-  title: "Mother Nettle's Remedies",
+  title: "Nettle's Remedies",
   by: 'Isolde Wormwood',
   slips: [
     { id: 'skull', kind: 'taken', tier: 2, name: 'the hourglass on the shelf' },
@@ -69,8 +69,8 @@ function night(p, on) {
   p.line([[92, 104], [92, 234]], { w: 5 });
   p.line([[92, 104], [92, 234]], { w: 2.6, s: WOOD });
   const cloth = on('curtain') ? '#3f8f8a' : '#b5473c';
-  p.blob([[22, 92], [58, 92], [50, 140], [38, 190], [46, 246], [18, 246]], { f: cloth });
-  for (const x of [30, 42]) p.line([[x, 96], [x - 6, 160], [x - 4, 240]], { curve: true, w: 1.4, s: darker(cloth, 0.4) });
+  p.blob([[22, 92], [58, 92], [50, 140], [38, 186], [46, 234], [18, 234]], { f: cloth });
+  for (const x of [30, 42]) p.line([[x, 96], [x - 6, 160], [x - 4, 228]], { curve: true, w: 1.4, s: darker(cloth, 0.4) });
   p.line([[12, 90], [172, 90]], { w: 7 });
   p.line([[12, 90], [172, 90]], { w: 4, s: BRASS });
 }
@@ -238,8 +238,8 @@ function counter(p, on) {
 
 function floor(p, on) {
   if (!on('broom')) p.at(36, 596, { r: 0.1 }, () => {
-    p.line([[0, -60], [0, -230]], { w: 8 });
-    p.line([[0, -60], [0, -230]], { w: 5, s: '#c98f5a' });
+    p.line([[0, -60], [0, -158]], { w: 8 });
+    p.line([[0, -60], [0, -158]], { w: 5, s: '#c98f5a' });
     p.blob([[-8, -66], [8, -66], [24, 4], [0, 10], [-24, 4]], { f: '#e3b25a' });
     for (const x of [-10, 0, 10]) p.line([[x * 0.4, -50], [x * 1.6, 2]], { w: 1.3, s: '#a5762f' });
     p.line([[-11, -52], [11, -52]], { w: 4, s: '#b5473c' });

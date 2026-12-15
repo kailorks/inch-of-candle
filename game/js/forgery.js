@@ -1,5 +1,6 @@
 // Making a forgery: pick the guilty hand, pick its slips, and measure where each one shows.
-import { paintPicture } from './painter.js';
+import { paintPicture, PIC_W, PIC_H } from './painter.js';
+import { HANGS } from './hangs.js';
 
 export const KINDS = ['taken', 'added', 'dyed', 'turned'];
 
@@ -22,14 +23,14 @@ const shuffle = (list, rnd) => {
   return a;
 };
 
-/** How many slips each kind gets: the guilty forger always leaves clearly the most. */
+/** How many slips each kind gets: whoever is guilty, one forger or two, always leaves clearly the most. */
 export function shareOut(count, guilty, rnd) {
-  const most = Math.min(5, Math.ceil(count * 0.42) + (count < 9 ? 1 : 0));
-  const shares = { [guilty]: most };
-  const others = shuffle(KINDS.filter((k) => k !== guilty), rnd);
+  const most = Math.min(5, guilty.length > 1 ? Math.round(count * 0.38) : Math.ceil(count * 0.42) + (count < 9 ? 1 : 0));
+  const shares = Object.fromEntries(guilty.map((k) => [k, most]));
+  const others = shuffle(KINDS.filter((k) => !guilty.includes(k)), rnd);
   others.forEach((k) => (shares[k] = 0));
-  let left = count - most;
-  for (let i = 0; left > 0; i = (i + 1) % 3) {
+  let left = count - most * guilty.length;
+  for (let i = 0; left > 0; i = (i + 1) % others.length) {
     if (shares[others[i]] < most - 1) {
       shares[others[i]]++;
       left--;
@@ -42,8 +43,10 @@ export function shareOut(count, guilty, rnd) {
  * Draw one forgery for a lot. Early lots favour slips that show (tier 1), late ones the sly kind (tier 3).
  * A slip is only used if the ground it changes does not overlap another's, so every find is its own.
  */
-export function forge(scene, { count, sly }, rnd) {
-  const guilty = KINDS[Math.floor(rnd() * 4)];
+export function forge(scene, { count, sly, hang = 'plain' }, rnd) {
+  const { hands = 1, cut } = HANGS[hang];
+  const guilty = [KINDS[Math.floor(rnd() * 4)]];
+  if (hands > 1) guilty.push(KINDS.filter((k) => k !== guilty[0])[Math.floor(rnd() * 3)]);
   const shares = shareOut(count, guilty, rnd);
   const order = scene.slips
     .map((s) => ({ s, k: Math.abs(s.tier - sly) + rnd() * 1.1 }))
@@ -51,23 +54,25 @@ export function forge(scene, { count, sly }, rnd) {
     .map((e) => e.s);
   const chosen = [];
   const clear = (r) => chosen.every(({ region: c }) => Math.abs(c.x - r.x) > c.rx + r.rx - 4 || Math.abs(c.y - r.y) > c.ry + r.ry - 4);
+  // a picture cut in four keeps its slips off the cuts, so each is whole in both pictures
+  const whole = (r) => !cut || (Math.abs(r.x - PIC_W / 2) > r.rx - 6 && Math.abs(r.y - PIC_H / 2) > r.ry - 6);
   const draft = (kind, wanted) => {
     for (const s of order) {
       if (wanted < 1) break;
       if (s.kind !== kind || chosen.some((c) => c.id === s.id)) continue;
       const region = measureSlip(scene, s.id);
-      if (!clear(region)) continue;
+      if (!clear(region) || !whole(region)) continue;
       chosen.push({ ...s, region });
       wanted--;
     }
   };
-  draft(guilty, shares[guilty]);
-  for (const kind of KINDS) if (kind !== guilty) draft(kind, shares[kind]);
+  for (const kind of guilty) draft(kind, shares[kind]);
+  const innocent = KINDS.filter((k) => !guilty.includes(k));
+  for (const kind of innocent) draft(kind, shares[kind]);
   // a kind that ran out of clear ground lends its turn to another, so long as the guilty hand still stands out
   const tally = (kind) => chosen.filter((c) => c.kind === kind).length;
-  for (const kind of KINDS) {
-    if (kind !== guilty) draft(kind, Math.min(count - chosen.length, tally(guilty) - 1 - tally(kind)));
-  }
+  const least = Math.min(...guilty.map(tally));
+  for (const kind of innocent) draft(kind, Math.min(count - chosen.length, least - 1 - tally(kind)));
   return { guilty, slips: shuffle(chosen, rnd), forgedSide: rnd() < 0.5 ? 0 : 1 };
 }
 
