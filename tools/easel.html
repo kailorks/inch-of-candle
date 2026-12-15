@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<!-- A workbench for painting scenes: ?scene=<file>&slips=all|none|id,id  (repository tool, not part of the game) -->
+<meta charset="utf-8"><title>easel</title>
+<body style="margin:0;background:#222;display:flex;gap:10px"><script type="module">
+import { paintPicture } from '../game/js/painter.js';
+const q = new URLSearchParams(location.search);
+const scene = (await import(`../game/js/scenes/${q.get('scene')}.js`)).default;
+const pick = q.get('slips') || 'all';
+const ids = pick === 'all' ? scene.slips.map((s) => s.id) : pick === 'none' ? [] : pick.split(',');
+for (const set of [[], ids]) {
+  const c = document.createElement('canvas');
+  document.body.append(c);
+  const t = performance.now();
+  paintPicture(c, scene, set, Number(q.get('scale') || 1.05));
+  console.log('paint ms', performance.now() - t);
+}
+window.__shotReady = true;
+</script>

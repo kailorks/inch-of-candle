@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An Inch of Candle: spot the forgery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234a2342'/%3E%3Crect x='11' y='14' width='10' height='15' fill='%23fbeecb'/%3E%3Cpath d='M16 2c5 6 4 11 0 11s-5-5 0-11' fill='%23ff9a3c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/stage.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<main id="stage" aria-label="An Inch of Candle, a spot the difference game">
+  <canvas id="room"></canvas>
+  <canvas id="picture-left" role="img" aria-label="Left picture"></canvas>
+  <canvas id="picture-right" role="img" aria-label="Right picture"></canvas>
+  <canvas id="fx"></canvas>
+
+  <div id="hud" hidden>
+    <header id="lot-plate">
+      <span id="lot-number"></span>
+      <h1 id="lot-title"></h1>
+      <span id="lot-artist"></span>
+    </header>
+    <div id="purse"><b id="purse-sum">0</b> guineas</div>
+    <nav id="tools">
+      <button id="btn-sound" title="Sound (M)" aria-label="Sound">♪</button>
+      <button id="btn-pause" title="Pause (P)" aria-label="Pause">II</button>
+    </nav>
+    <section id="counter" aria-live="polite">
+      <b id="left-count">0</b>
+      <span id="left-label">still to find</span>
+      <span id="found-count"></span>
+    </section>
+    <div id="clock"></div>
+    <section id="suspects" aria-label="Suspects: click one twice to name the forger"></section>
+    <section id="ledger">
+      <div id="seal-row"></div>
+      <p id="ledger-line"></p>
+      <button id="btn-moth"><kbd>H</kbd> Send a moth <span id="moth-count"></span></button>
+      <button id="btn-loupe"><kbd>L</kbd> Loupe</button>
+      <span id="keen"></span>
+    </section>
+  </div>
+
+  <div id="page" hidden></div>
+</main>
+<p id="status" class="sr-only" aria-live="assertive"></p>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

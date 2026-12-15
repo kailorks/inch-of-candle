@@ -1,0 +1,73 @@
+/* The 1280 by 800 stage, scaled whole to fit any window. */
+:root {
+  --ink: #2a1a22;
+  --paper: #fdf1d0;
+  --gilt: #e3b04f;
+  --wax: #c8232c;
+  --plum: #2c1430;
+  --face: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1c0c20;
+  font-family: var(--face);
+  color: var(--ink);
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 800px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+#stage canvas { position: absolute; display: block; }
+#stage canvas[hidden] { display: none; }
+#room, #fx { left: 0; top: 0; width: 1280px; height: 800px; }
+#fx { pointer-events: none; }
+#stage.hunting #picture-left, #stage.hunting #picture-right { cursor: crosshair; }
+#stage.nudge { animation: nudge .18s; }
+
+@keyframes nudge {
+  30% { margin: 2px 0 0 -2px; }
+  70% { margin: -1px 0 0 2px; }
+}
+
+button {
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+button:focus-visible { outline: 3px solid #ffd65e; outline-offset: 2px; }
+
+kbd {
+  font: bold 13px/1 var(--face);
+  display: inline-block;
+  min-width: 20px;
+  padding: 3px 5px;
+  border: 1.5px solid var(--ink);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  background: #fff8e2;
+  text-align: center;
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  #stage.nudge { animation: none; }
+}
+
+/* A paused sale covers its pictures, so stopping the clock never buys a longer look. */
+#stage.covered #picture-left, #stage.covered #picture-right, #stage.covered #fx { filter: blur(22px) brightness(.5); }
